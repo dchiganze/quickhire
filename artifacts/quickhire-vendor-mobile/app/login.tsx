@@ -24,7 +24,7 @@ type LoginMode = 'welcome' | 'phone' | 'code' | 'email' | 'email-code' | 'setup-
 const TOKEN_KEY = 'qh_vendor_token';
 
 type CodeRequestFailure = {
-  category: 'rate_limited' | 'http' | 'network' | 'invalid_response';
+  category: 'rate_limited' | 'http' | 'no_response' | 'invalid_response';
   status?: number;
   retryAfterSeconds: number;
   message: string;
@@ -84,9 +84,9 @@ function describeCodeRequestFailure(error: unknown): CodeRequestFailure {
   }
 
   return {
-    category: 'network',
+    category: 'no_response',
     retryAfterSeconds: 0,
-    message: 'Could not reach the sign-in service. Check your internet connection and try again.',
+    message: 'The sign-in service did not return a response. Please try again later.',
   };
 }
 
