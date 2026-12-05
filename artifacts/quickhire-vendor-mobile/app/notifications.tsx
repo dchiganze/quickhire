@@ -5,10 +5,12 @@ import { Feather } from '@expo/vector-icons';
 import { useListBookings } from '@workspace/api-client-react';
 import { AppHeader, EmptyState, StatusPill } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
+import { useVendorId } from '@/hooks/useVendorId';
 
 export default function NotificationsScreen() {
   const c = useColors();
-  const bookings = useListBookings({ vendorId: 1 });
+  const vendorId = useVendorId();
+  const bookings = useListBookings({ vendorId });
   const updates = useMemo(
     () => [...(bookings.data ?? [])].sort((a, b) => new Date(b.pickupDate).getTime() - new Date(a.pickupDate).getTime()),
     [bookings.data],
@@ -22,7 +24,7 @@ export default function NotificationsScreen() {
       refreshing={bookings.isFetching}
       onRefresh={() => { void bookings.refetch(); }}
       ListHeaderComponent={<AppHeader title="Notifications" subtitle="Booking updates and alerts" />}
-      ListEmptyComponent={!bookings.isFetching ? <EmptyState icon="bell" title="No notifications yet" message="New booking updates will appear here." /> : null}
+      ListEmptyComponent={!bookings.isFetching ? <EmptyState icon="bell" title="No notifications yet" message="New booking updates will appear here." /> : undefined}
       renderItem={({ item }) => <Pressable onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(item.id) } })} style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}>
         <View style={[styles.icon, { backgroundColor: c.accent }]}><Feather name="calendar" size={18} color={c.accentForeground} /></View>
         <View style={styles.copy}>

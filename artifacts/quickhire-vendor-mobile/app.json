@@ -6,23 +6,24 @@
     "icon": "./assets/images/icon.png",
     "scheme": "quickhire-vendor-mobile",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#fbfaf7"
-    },
     "ios": {
       "bundleIdentifier": "app.replit.quickhirevendormobile",
       "supportsTablet": false,
-      "buildNumber": "3"
+      "buildNumber": "3",
+      "associatedDomains": [
+        "webcredentials:quickhire.melios.co.zw"
+      ]
     },
     "android": {
       "package": "com.quickhirevendormobile",
-      "versionCode": 5
+      "versionCode": 6,
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/icon.png",
+      "output": "static"
     },
     "plugins": [
       [
@@ -32,8 +33,28 @@
         }
       ],
       "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#fbfaf7"
+        }
+      ],
       "expo-web-browser",
-      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow QuickHire to use Face ID to sign you in."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#f15a24"
+        }
+      ],
       "./plugins/withQuickHireAndroid"
     ],
     "experiments": {

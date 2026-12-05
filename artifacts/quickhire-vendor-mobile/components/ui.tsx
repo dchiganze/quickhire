@@ -40,7 +40,7 @@ export function GhostButton({ title, onPress, icon }: { title: string; onPress: 
 
 export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
   const c = useColors();
-  return <View style={styles.field}><Text style={[styles.fieldLabel, { color: c.foreground }]}>{label}</Text><TextInput {...props} placeholderTextColor={c.mutedForeground} style={[styles.input, { color: c.foreground, borderColor: error ? c.destructive : c.border, backgroundColor: c.card }]} />{error && <Text style={[styles.errorText, { color: c.destructive }]}>{error}</Text>}</View>;
+  return <View style={styles.field}><Text style={[styles.fieldLabel, { color: c.foreground }]}>{label}</Text><TextInput {...props} placeholderTextColor={c.mutedForeground} style={[styles.input, { color: c.foreground, borderColor: error ? c.destructive : c.border, backgroundColor: c.card }]} />{error ? <Text style={[styles.errorText, { color: c.destructive }]}>{error}</Text> : null}</View>;
 }
 
 export function StatusPill({ status }: { status: string }) {

@@ -6,9 +6,12 @@ import { useGetVendor } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { AppHeader, SectionLabel } from '@/components/ui';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
+import { useVendorId } from '@/hooks/useVendorId';
+import * as SecureStore from 'expo-secure-store';
+import { setActiveVendorToken } from '@/lib/vendor-auth';
 
 export default function MoreScreen() {
-  const c = useColors(); const vendor = useGetVendor(1); const { enabled: notifications, setEnabled: setNotifications } = useNotificationPermission();
+  const c = useColors(); const vendorId = useVendorId(); const vendor = useGetVendor(vendorId); const { enabled: notifications, setEnabled: setNotifications } = useNotificationPermission(vendorId);
 
   const menu = [
     { icon: 'briefcase', label: 'Business profile', action: () => router.push('/profile') },
@@ -18,6 +21,9 @@ export default function MoreScreen() {
   ];
 
   async function logout() {
+    await setNotifications(false);
+    setActiveVendorToken(null);
+    await SecureStore.deleteItemAsync('qh_vendor_token');
     await AsyncStorage.multiRemove(['qh_vendor_session', 'qh_vendor_token', 'qh_vendor_id']);
     router.replace('/login');
   }
@@ -32,6 +38,9 @@ export default function MoreScreen() {
           text: 'Delete account',
           style: 'destructive',
           onPress: async () => {
+            await setNotifications(false);
+            setActiveVendorToken(null);
+            await SecureStore.deleteItemAsync('qh_vendor_token');
             await AsyncStorage.multiRemove(['qh_vendor_session', 'qh_vendor_token', 'qh_vendor_id']);
             router.replace('/login');
           },
