@@ -23,6 +23,82 @@ import {
 type LoginMode = 'welcome' | 'phone' | 'code' | 'email' | 'email-code' | 'setup-passkey';
 const TOKEN_KEY = 'qh_vendor_token';
 
+type CodeRequestFailure = {
+  category: 'rate_limited' | 'http' | 'network' | 'invalid_response';
+  status?: number;
+  retryAfterSeconds: number;
+  message: string;
+};
+
+function describeCodeRequestFailure(error: unknown): CodeRequestFailure {
+  const errorRecord = error && typeof error === 'object'
+    ? error as { data?: unknown; name?: unknown; response?: unknown; status?: unknown }
+    : {};
+  const responseRecord = errorRecord.response && typeof errorRecord.response === 'object'
+    ? errorRecord.response as { status?: unknown }
+    : undefined;
+  const rawStatus = typeof errorRecord.status === 'number'
+    ? errorRecord.status
+    : responseRecord?.status;
+  const status = typeof rawStatus === 'number' ? rawStatus : undefined;
+  const errorData = errorRecord.data && typeof errorRecord.data === 'object'
+    ? errorRecord.data as { retryAfterSeconds?: unknown }
+    : undefined;
+  const rawRetryAfter = errorData?.retryAfterSeconds;
+  const retryAfterSeconds = typeof rawRetryAfter === 'number' && rawRetryAfter > 0
+    ? Math.ceil(rawRetryAfter)
+    : status === 429
+      ? 60
+      : 0;
+
+  if (retryAfterSeconds > 0) {
+    const waitLabel = retryAfterSeconds >= 60
+      ? `${Math.ceil(retryAfterSeconds / 60)} minute${retryAfterSeconds >= 120 ? 's' : ''}`
+      : `${retryAfterSeconds} second${retryAfterSeconds === 1 ? '' : 's'}`;
+    return {
+      category: 'rate_limited',
+      status,
+      retryAfterSeconds,
+      message: `Too many code requests. Please wait ${waitLabel} before trying again.`,
+    };
+  }
+
+  if (errorRecord.name === 'ResponseParseError') {
+    return {
+      category: 'invalid_response',
+      status,
+      retryAfterSeconds: 0,
+      message: status
+        ? `The sign-in service sent an unreadable response (HTTP ${status}). Please try again.`
+        : 'The sign-in service sent an unreadable response. Please try again.',
+    };
+  }
+
+  if (status !== undefined) {
+    return {
+      category: 'http',
+      status,
+      retryAfterSeconds: 0,
+      message: `The sign-in service returned HTTP ${status}. Please try again.`,
+    };
+  }
+
+  return {
+    category: 'network',
+    retryAfterSeconds: 0,
+    message: 'Could not reach the sign-in service. Check your internet connection and try again.',
+  };
+}
+
+function logCodeRequestFailure(channel: 'phone' | 'email', failure: CodeRequestFailure) {
+  console.warn('[QuickHire Vendor] Sign-in code request failed', {
+    channel,
+    category: failure.category,
+    status: failure.status ?? null,
+    retryAfterSeconds: failure.retryAfterSeconds,
+  });
+}
+
 export default function LoginScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -159,16 +235,10 @@ export default function LoginScreen() {
       stopSmsCodeCapture();
       smsSubscription.current?.remove();
       smsSubscription.current = null;
-      const errorData = requestError && typeof requestError === 'object' && 'data' in requestError
-        ? (requestError as { data?: { retryAfterSeconds?: unknown } }).data
-        : undefined;
-      const retryAfter = typeof errorData?.retryAfterSeconds === 'number' && errorData.retryAfterSeconds > 0
-        ? Math.ceil(errorData.retryAfterSeconds)
-        : 60;
-      setCooldownSeconds(retryAfter);
-      setError(retryAfter >= 60
-        ? `We could not send a sign-in code. Please wait ${Math.ceil(retryAfter / 60)} minute${retryAfter >= 120 ? 's' : ''} before trying again.`
-        : `Please wait ${retryAfter} seconds before requesting another code.`);
+      const failure = describeCodeRequestFailure(requestError);
+      logCodeRequestFailure('phone', failure);
+      setCooldownSeconds(failure.retryAfterSeconds);
+      setError(failure.message);
     } finally {
       setLoading(false);
     }
@@ -192,16 +262,10 @@ export default function LoginScreen() {
       setMode('email-code');
       setNotice(`If ${normalizedEmail} is registered, a sign-in code has been sent.`);
     } catch (requestError) {
-      const errorData = requestError && typeof requestError === 'object' && 'data' in requestError
-        ? (requestError as { data?: { retryAfterSeconds?: unknown } }).data
-        : undefined;
-      const retryAfter = typeof errorData?.retryAfterSeconds === 'number' && errorData.retryAfterSeconds > 0
-        ? Math.ceil(errorData.retryAfterSeconds)
-        : 60;
-      setCooldownSeconds(retryAfter);
-      setError(retryAfter >= 60
-        ? `We could not send a sign-in code. Please wait ${Math.ceil(retryAfter / 60)} minute${retryAfter >= 120 ? 's' : ''} before trying again.`
-        : `Please wait ${retryAfter} seconds before requesting another code.`);
+      const failure = describeCodeRequestFailure(requestError);
+      logCodeRequestFailure('email', failure);
+      setCooldownSeconds(failure.retryAfterSeconds);
+      setError(failure.message);
     } finally {
       setLoading(false);
     }
