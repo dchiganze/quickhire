@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useGetVendor, useListBookings, useListVehicles } from '@workspace/api-client-react';
@@ -7,7 +7,29 @@ import { useColors } from '@/hooks/useColors';
 import { useVendorId } from '@/hooks/useVendorId';
 import { AppHeader, NotificationButton, PrimaryButton, SectionLabel, StatusPill, styles as ui } from '@/components/ui';
 
+function getTimeGreeting(date = new Date()) {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default function Dashboard() {
+  const [greeting, setGreeting] = useState(() => getTimeGreeting());
+  useEffect(() => {
+    const updateGreeting = () => {
+      const nextGreeting = getTimeGreeting();
+      setGreeting(current => current === nextGreeting ? current : nextGreeting);
+    };
+    const interval = setInterval(updateGreeting, 60_000);
+    const appStateSubscription = AppState.addEventListener('change', state => {
+      if (state === 'active') updateGreeting();
+    });
+    return () => {
+      clearInterval(interval);
+      appStateSubscription.remove();
+    };
+  }, []);
   const c = useColors(); const vendorId = useVendorId(); const vendor = useGetVendor(vendorId); const vehicles = useListVehicles({ vendorId }); const bookings = useListBookings({ vendorId });
   const list = vehicles.data ?? []; const allBookings = bookings.data ?? []; const upcoming = allBookings.filter(b => b.status !== 'cancelled' && b.status !== 'completed').slice(0, 3);
   const stats = useMemo(() => ({ total: list.length, available: list.filter(v => v.status === 'available').length, booked: list.filter(v => v.status === 'booked').length }), [list]);
@@ -30,7 +52,7 @@ export default function Dashboard() {
     { filter: 'booked' as const, icon: 'calendar' as const, label: 'Booked', value: stats.booked },
   ];
   return <ScrollView style={[styles.screen, { backgroundColor: c.background }]} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={vehicles.isFetching || bookings.isFetching} onRefresh={() => { vehicles.refetch(); bookings.refetch(); }} tintColor={c.primary} />}>
-     <AppHeader title={'Good morning, ' + (vendor.data?.contactName?.split(' ')[0] || 'there')} subtitle={vendor.data?.businessName || 'Your fleet at a glance'} action={<NotificationButton />} />
+     <AppHeader title={`${greeting}, ${vendor.data?.contactName?.split(' ')[0] || 'there'}`} subtitle={vendor.data?.businessName || 'Your fleet at a glance'} action={<NotificationButton />} />
      <View style={styles.statGrid}>
         {fleetTiles.map(tile => <Pressable key={tile.filter} testID={`dashboard-tile-${tile.filter}`} accessibilityRole="button" accessibilityLabel={`View ${tile.label.toLowerCase()} vehicles`} onPress={() => router.push({ pathname: '/(tabs)/vehicles', params: { filter: tile.filter } })} style={({ pressed }) => [styles.statCard, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.72 : 1 }]}><Feather name={tile.icon} size={18} color={c.primary} /><Text style={[styles.statValue, { color: c.foreground }]}>{tile.value}</Text><Text style={[styles.statLabel, { color: c.mutedForeground }]}>{tile.label}</Text></Pressable>)}
         <Pressable testID="dashboard-tile-revenue" accessibilityRole="button" accessibilityLabel={`Revenue earned, ${revenue ? formatMoney(revenue.earned) : 'not available'}. View earnings details`} onPress={() => router.push('/earnings')} style={({ pressed }) => [styles.statCard, styles.revenueCard, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.72 : 1 }]}>
