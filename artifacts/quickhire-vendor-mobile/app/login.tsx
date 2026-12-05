@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
   brand: { alignItems: 'center' },
-  brandTitle: { fontSize: 50, fontWeight: '700', letterSpacing: -0.4 },
+  brandTitle: { width: '100%', fontSize: 50, fontWeight: '700', letterSpacing: -0.4, textAlign: 'center' },
   hero: { alignItems: 'center', paddingHorizontal: 8, paddingTop: 28 },
   heroLogo: { width: 190, height: 190, marginBottom: 32 },
   title: { fontSize: 27, lineHeight: 33, fontWeight: '700', letterSpacing: -0.8, textAlign: 'center' },
