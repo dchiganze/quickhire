@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.quickhirevendormobile",
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "POST_NOTIFICATIONS"
       ]
