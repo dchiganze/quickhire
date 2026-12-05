@@ -14,7 +14,17 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { getActiveVendorToken } from '@/lib/vendor-auth';
 
-setBaseUrl('https://' + process.env.EXPO_PUBLIC_DOMAIN);
+const DEFAULT_API_DOMAIN = 'quick-hire-2.replit.app';
+const configuredApiDomain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
+const apiDomain = configuredApiDomain
+  ?.replace(/^https?:\/\//i, '')
+  .split('/')[0]
+  .trim();
+const apiHost = apiDomain && !['undefined', 'null'].includes(apiDomain.toLowerCase())
+  ? apiDomain
+  : DEFAULT_API_DOMAIN;
+
+setBaseUrl(`https://${apiHost}`);
 setAuthTokenGetter(() => getActiveVendorToken());
 SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient({
